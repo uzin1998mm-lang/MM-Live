@@ -12,14 +12,11 @@ import pytz
 # ==========================================
 BOT_TOKEN = "9148526818:AAHkLaheN-INRXhsyRxg69L4EOOcGAHFlPM"
 
-BASE_TG_URL = f"https://telegram.org{BOT_TOKEN}"
+BASE_TG_URL = "https://telegram.org" + BOT_TOKEN
 API_URL = "https://thaistock2d.com"
 MM_TZ = pytz.timezone('Asia/Yangon')
 CHANNELS_FILE = "channels.json"
 
-# ==========================================
-# Render Web Service Port Error မတက်စေရန်
-# ==========================================
 class HealthCheckHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
@@ -33,9 +30,6 @@ def start_dummy_server():
     server = HTTPServer(("0.0.0.0", port), HealthCheckHandler)
     server.serve_forever()
 
-# ==========================================
-# Channel ID များကို Auto မှတ်သား/ဖျက်သိမ်းသည့် အပိုင်း
-# ==========================================
 def load_channels():
     if os.path.exists(CHANNELS_FILE):
         try:
@@ -105,9 +99,6 @@ def broadcast_message(text):
     for chat_id in list(channels):
         send_to_channel(chat_id, text)
 
-# ==========================================
-# 2D ဂဏန်းနှင့် မှန်ခြစ်အချိန် စစ်ဆေးသည့် အပိုင်း
-# ==========================================
 def is_active_time(now):
     if now.weekday() >= 5:
         return False
