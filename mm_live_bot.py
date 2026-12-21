@@ -4,17 +4,34 @@ import time
 import threading
 import requests
 from datetime import datetime
+from http.server import HTTPServer, BaseHTTPRequestHandler
 import pytz
 
 # ==========================================
-# မိတ်ဆွေ၏ Bot Token တစ်ခုတည်းသာ ထည့်ရန်
+# မိတ်ဆွေ၏ Bot Token ထည့်ရန်
 # ==========================================
 BOT_TOKEN = "9148526818:AAHkLaheN-INRXhsyRxg69L4EOOcGAHFlPM"
 
 BASE_TG_URL = f"https://telegram.org{BOT_TOKEN}"
-API_URL = "https://api.thaistock2d.com/live"
+API_URL = "https://thaistock2d.com"
 MM_TZ = pytz.timezone('Asia/Yangon')
 CHANNELS_FILE = "channels.json"
+
+# ==========================================
+# Render Web Service Port Error မတက်စေရန်
+# ==========================================
+class HealthCheckHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"MM 2D Bot is running!")
+    def log_message(self, format, *args):
+        pass
+
+def start_dummy_server():
+    port = int(os.environ.get("PORT", 10000))
+    server = HTTPServer(("0.0.0.0", port), HealthCheckHandler)
+    server.serve_forever()
 
 # ==========================================
 # Channel ID များကို Auto မှတ်သား/ဖျက်သိမ်းသည့် အပိုင်း
@@ -33,7 +50,6 @@ def save_channels(channels):
         json.dump(list(channels), f)
 
 def listen_telegram_updates():
-    """Bot ကို Channel များတွင် Admin ခန့်/ဖြုတ် လုပ်သည်ကို အမြဲစောင့်ကြည့်မည်"""
     offset = 0
     while True:
         try:
@@ -49,7 +65,6 @@ def listen_telegram_updates():
                 for update in data.get("result", []):
                     offset = update["update_id"] + 1
                     
-                    # Bot ၏ Admin အခြေအနေ ပြောင်းလဲမှုကို စစ်ဆေးခြင်း
                     if "my_chat_member" in update:
                         chat_member = update["my_chat_member"]
                         chat = chat_member.get("chat", {})
@@ -77,8 +92,7 @@ def send_to_channel(chat_id, text):
     payload = {"chat_id": chat_id, "text": text}
     try:
         r = requests.post(url, json=payload, timeout=5)
-        # အကယ်၍ Bot ကို Channel မှ Kick/Ban လုပ်ထားပါက စာရင်းမှ ဖျက်မည်
-        if r.status_code in [403, 400]:
+        if r.status_code in:
             channels = load_channels()
             if chat_id in channels:
                 channels.remove(chat_id)
@@ -87,7 +101,6 @@ def send_to_channel(chat_id, text):
         print(f"Send Error ({chat_id}): {e}")
 
 def broadcast_message(text):
-    """Admin ပေးထားသော Channel အားလုံးသို့ စာပို့မည်"""
     channels = load_channels()
     for chat_id in list(channels):
         send_to_channel(chat_id, text)
@@ -96,7 +109,7 @@ def broadcast_message(text):
 # 2D ဂဏန်းနှင့် မှန်ခြစ်အချိန် စစ်ဆေးသည့် အပိုင်း
 # ==========================================
 def is_active_time(now):
-    if now.weekday() >= 5:  # စနေ၊ တနင်္ဂနွေ ပိတ်ရက်
+    if now.weekday() >= 5:
         return False
     current_time = now.hour * 100 + now.minute
     morning = (1128 <= current_time <= 1205)
@@ -104,7 +117,7 @@ def is_active_time(now):
     return morning or evening
 
 def main():
-    # Channel Admin အသစ်များကို နောက်ကွယ်မှ စောင့်ကြည့်ရန် Thread ဖွင့်ခြင်း
+    threading.Thread(target=start_dummy_server, daemon=True).start()
     threading.Thread(target=listen_telegram_updates, daemon=True).start()
     print("MM Live 2D Multi-Channel Bot စတင်အလုပ်လုပ်နေပါပြီ...")
 
@@ -117,7 +130,6 @@ def main():
         now = datetime.now(MM_TZ)
         today_str = now.strftime("%Y-%m-%d")
 
-        # နေ့သစ်ကူးတိုင်း အတည်ပြုမှတ်တမ်းများကို Reset ချမည်
         if current_date != today_str:
             current_date = today_str
             sent_1201_today = False
@@ -130,30 +142,25 @@ def main():
                 if response.status_code == 200:
                     data = response.json()
                     
-                    # ၁။ ပြောင်းလဲနေသော Live ဂဏန်း စစ်ဆေးခြင်း
                     live_num = data.get("live", {}).get("twod")
                     if live_num and live_num != "--" and live_num != last_live_number:
-                        # မှန်ခြစ်ထွက်ပြီးသား အချိန်ဖြစ်နေလျှင် Live ဂဏန်း ထပ်မပို့တော့ပါ
                         is_morning = (now.hour < 13)
                         if (is_morning and not sent_1201_today) or (not is_morning and not sent_1630_today):
                             broadcast_message(f"MM=={live_num}")
                             print(f"[{now.strftime('%H:%M:%S')}] Live Sent: MM=={live_num}")
                             last_live_number = live_num
 
-                    # ၂။ မှန်ခြစ် (အတည်ပြု) ထွက်ဂဏန်း စစ်ဆေးခြင်း
                     results = data.get("result", [])
                     for item in results:
                         open_time = item.get("open_time")
                         twod = item.get("twod")
                         
-                        # မနက် 12:01 မှန်ခြစ် စစ်ဆေးခြင်း
                         if open_time == "12:01:00" and twod and twod != "--" and not sent_1201_today:
                             msg = f"12:01 ( {twod} )ထွက်ပါသည်။"
                             broadcast_message(msg)
                             print(f"[{now.strftime('%H:%M:%S')}] Final Sent: {msg}")
                             sent_1201_today = True
 
-                        # ညနေ 4:30 မှန်ခြစ် စစ်ဆေးခြင်း
                         if open_time == "16:30:00" and twod and twod != "--" and not sent_1630_today:
                             msg = f"4:30 ( {twod} ) ထွက်ပါသည်။"
                             broadcast_message(msg)
