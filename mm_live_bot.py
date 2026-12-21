@@ -12,8 +12,8 @@ import pytz
 # ==========================================
 BOT_TOKEN = "9148526818:AAHkLaheN-INRXhsyRxg69L4EOOcGAHFlPM"
 
-BASE_TG_URL = "https://telegram.org" + BOT_TOKEN
-API_URL = "https://thaistock2d.com"
+BASE_TG_URL = "https://" + "api.telegram.org" + "/bot" + BOT_TOKEN
+API_URL = "https://" + "https://thaistock2d.com" + "/live"
 MM_TZ = pytz.timezone('Asia/Yangon')
 CHANNELS_FILE = "channels.json"
 
@@ -71,8 +71,8 @@ def listen_telegram_updates():
                             channels.add(chat_id)
                             save_channels(channels)
                             print(f"[+] Channel အသစ်ထည့်ပြီး: {chat_title} ({chat_id})")
-                            send_to_channel(chat_id, "✅ MM 2D Auto Bot ကို အောင်မြင်စွာ ချိတ်ဆက်ပြီးပါပြီ။")
-                        elif new_status in ["left", "kicked", "member"]:
+                            send_to_channel(chat_id, " Tu² MM Live 2D Auto Bot ကို အောင်မြင်စွာ ချိတ်ဆက်ပြီးပါပြီ။")
+                        elif new_status in ("left", "kicked", "member"):
                             if chat_id in channels:
                                 channels.remove(chat_id)
                                 save_channels(channels)
@@ -86,7 +86,7 @@ def send_to_channel(chat_id, text):
     payload = {"chat_id": chat_id, "text": text}
     try:
         r = requests.post(url, json=payload, timeout=5)
-        if r.status_code in:
+        if r.status_code == 403 or r.status_code == 400:
             channels = load_channels()
             if chat_id in channels:
                 channels.remove(chat_id)
