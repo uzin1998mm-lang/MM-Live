@@ -14,11 +14,13 @@ import pytz
 # ==========================================
 BOT_TOKEN = "9148526818:AAHkLaheN-INRXhsyRxg69L4EOOcGAHFlPM"
 
-BASE_TG_URL = "https://" + "api.telegram.org" + "/bot" + BOT_TOKEN
-API_URL = "https://" + "api.thaistock2d.com" + "/live"
-MODERN_URL = "https://" + "setlive.myanmarnode.com" + "/en/2d"
+BASE_TG_URL = "https://telegram.org" + BOT_TOKEN
+API_URL = "https://thaistock2d.com"
+MODERN_URL = "https://myanmarnode.com"
 MM_TZ = pytz.timezone('Asia/Yangon')
 CHANNELS_FILE = "channels.json"
+
+PROMO_TEXT = "\n\n<b>MM 2D = 80 ဆ (10%)\nဆက်သွယ်ရန် = @tutu10039</b>"
 
 class HealthCheckHandler(BaseHTTPRequestHandler):
     def do_GET(self):
@@ -86,7 +88,11 @@ def listen_telegram_updates():
 
 def send_to_channel(chat_id, text):
     url = f"{BASE_TG_URL}/sendMessage"
-    payload = {"chat_id": chat_id, "text": text}
+    payload = {
+        "chat_id": chat_id,
+        "text": text,
+        "parse_mode": "HTML"
+    }
     try:
         r = requests.post(url, json=payload, timeout=5)
         if r.status_code == 403 or r.status_code == 400:
@@ -103,7 +109,6 @@ def broadcast_message(text):
         send_to_channel(chat_id, text)
 
 def fetch_modern_internet():
-    """SetLive မှ 09:30 AM နှင့် 02:00 PM Modern/Internet ဂဏန်းများ ဆွဲယူရန်"""
     results = {"0930": None, "1400": None}
     try:
         headers = {"User-Agent": "Mozilla/5.0"}
@@ -171,24 +176,22 @@ def main():
             last_live_number = None
 
         if is_active_time(now):
-            # ၁။ 9:30 AM နှင့် 2:00 PM Modern / Internet စစ်ဆေးခြင်း
             if (929 <= current_time <= 940 and not sent_0930_today) or (1359 <= current_time <= 1410 and not sent_1400_today):
                 mi_data = fetch_modern_internet()
                 if mi_data["0930"] and not sent_0930_today:
                     mod, net = mi_data["0930"]
-                    msg = f"9:30 Modern ( {mod} ) / Internet ( {net} ) ထွက်ပါသည်။"
+                    msg = f"<b>9:30 Modern ( {mod} ) / Internet ( {net} ) ထွက်ပါသည်။</b>{PROMO_TEXT}"
                     broadcast_message(msg)
                     print(f"[{now.strftime('%H:%M:%S')}] Sent: {msg}")
                     sent_0930_today = True
 
                 if mi_data["1400"] and not sent_1400_today:
                     mod, net = mi_data["1400"]
-                    msg = f"2:00 Modern ( {mod} ) / Internet ( {net} ) ထွက်ပါသည်။"
+                    msg = f"<b>2:00 Modern ( {mod} ) / Internet ( {net} ) ထွက်ပါသည်။</b>{PROMO_TEXT}"
                     broadcast_message(msg)
                     print(f"[{now.strftime('%H:%M:%S')}] Sent: {msg}")
                     sent_1400_today = True
 
-            # ၂။ 11:00, 12:01, 3:00 (15:00), 4:30 (16:30) SET ဂဏန်းများ စစ်ဆေးခြင်း
             if (1058 <= current_time <= 1205) or (1458 <= current_time <= 1635):
                 try:
                     response = requests.get(API_URL, timeout=5)
@@ -210,22 +213,22 @@ def main():
                             twod = item.get("twod")
                             
                             if open_time == "11:00:00" and twod and twod != "--" and not sent_1100_today:
-                                msg = f"11:00 ( {twod} ) ထွက်ပါသည်။"
+                                msg = f"<b>11:00 ( {twod} ) ထွက်ပါသည်။</b>{PROMO_TEXT}"
                                 broadcast_message(msg)
                                 sent_1100_today = True
 
                             if open_time == "12:01:00" and twod and twod != "--" and not sent_1201_today:
-                                msg = f"12:01 ( {twod} )ထွက်ပါသည်။"
+                                msg = f"<b>12:01 ( {twod} )ထွက်ပါသည်။</b>{PROMO_TEXT}"
                                 broadcast_message(msg)
                                 sent_1201_today = True
 
                             if open_time == "15:00:00" and twod and twod != "--" and not sent_1500_today:
-                                msg = f"3:00 ( {twod} ) ထွက်ပါသည်။"
+                                msg = f"<b>3:00 ( {twod} ) ထွက်ပါသည်။</b>{PROMO_TEXT}"
                                 broadcast_message(msg)
                                 sent_1500_today = True
 
                             if open_time == "16:30:00" and twod and twod != "--" and not sent_1630_today:
-                                msg = f"4:30 ( {twod} ) ထွက်ပါသည်။"
+                                msg = f"<b>4:30 ( {twod} ) ထွက်ပါသည်။</b>{PROMO_TEXT}"
                                 broadcast_message(msg)
                                 sent_1630_today = True
 
