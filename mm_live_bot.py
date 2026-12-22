@@ -142,8 +142,7 @@ def fetch_modern_internet():
             if m_200:
                 results["1400"] = (m_200.group(1), m_200.group(2))
     except Exception as e:
-        print(f"Modern,
-        Internet Fetch Error: {e}")
+        print(f"Modern/Internet Fetch Error: {e}")
     return results
 
 def is_active_time(now):
