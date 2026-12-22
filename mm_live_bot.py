@@ -149,11 +149,11 @@ def is_active_time(now):
     if now.weekday() >= 5:
         return False
     t = now.hour * 100 + now.minute
-    return (929 <= t <= 940) or (1058 <= t <= 1105) or (1128 <= t <= 1205) or (1359 <= t <= 1410) or (1458 <= t <= 1505) or (1620 <= t <= 1635)
+    return (929 <= t <= 940) or (1058 <= t <= 1105) or (1128 <= t <= 1205) or (1359 <= t <= 1410) or (1458 <= t <= 1505) or (1610 <= t <= 1635)
 
 def is_live_broadcast_time(now):
     t = now.hour * 100 + now.minute
-    return (1128 <= t <= 1205) or (1620 <= t <= 1635)
+    return (1128 <= t <= 1205) or (1610 <= t <= 1635)
 
 def main():
     threading.Thread(target=start_dummy_server, daemon=True).start()
@@ -196,7 +196,7 @@ def main():
                             if live_num and live_num != "--" and live_num != last_live:
                                 is_am = (now.hour < 13)
                                 if (is_am and not s1201) or (not is_am and not s1630):
-                                    broadcast_message(f"MM=={live_num}")
+                                    broadcast_message(f"MM----{live_num}")
                                     last_live = live_num
                         for item in data.get("result", []):
                             ot = item.get("open_time")
