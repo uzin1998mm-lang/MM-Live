@@ -155,6 +155,9 @@ def main():
     cur_date = None
 
     while True:
+        hm = now.hour * 60 + now.minute
+        if not ((715 <= hm <= 722) or (975 <= hm <= 991)): await asyncio.sleep(5); continue
+
         now = datetime.now(MM_TZ)
         today = now.strftime("%Y-%m-%d")
         t = now.hour * 100 + now.minute
