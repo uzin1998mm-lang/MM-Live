@@ -155,19 +155,19 @@ def main():
     cur_date = None
 
     while True:
-        hm = now.hour * 60 + now.minute
-        if not ((715 <= hm <= 722) or (975 <= hm <= 991)): await asyncio.sleep(5); continue
-
         now = datetime.now(MM_TZ)
         today = now.strftime("%Y-%m-%d")
         t = now.hour * 100 + now.minute
-
+        
         if cur_date != today:
             cur_date = today
             s0930 = s1100 = s1201 = s1400 = s1500 = s1630 = False
             last_live = None
 
         if now.weekday() < 5 and ((929 <= t <= 940) or (1058 <= t <= 1205) or (1359 <= t <= 1410) or (1458 <= t <= 1635)):
+        hm = now.hour * 60 + now.minute
+        if not ((715 <= hm <= 722) or (975 <= hm <= 991)): time.sleep(5); continue
+
             if (929 <= t <= 940 and not s0930) or (1359 <= t <= 1410 and not s1400):
                 mi = fetch_modern_internet()
                 if mi["0930"] and not s0930:
@@ -182,7 +182,7 @@ def main():
                     resp = requests.get(API_URL, timeout=5)
                     if resp.status_code == 200:
                         data = resp.json()
-                        if (1128 <= t <= 1205) or (1610 <= t <= 1635):
+                        if (1155 <= t <= 1205) or (1610 <= t <= 1635):
                             tw = data.get("live", {}).get("twod")
                             if tw and tw != "--" and tw != last_live:
                                 if (now.hour < 13 and not s1201) or (now.hour >= 13 and not s1630):
