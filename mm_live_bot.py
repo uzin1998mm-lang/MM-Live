@@ -165,9 +165,7 @@ def main():
             last_live = None
 
         if now.weekday() < 5 and ((929 <= t <= 940) or (1058 <= t <= 1205) or (1359 <= t <= 1410) or (1458 <= t <= 1635)):
-        hm = now.hour * 60 + now.minute
-        if not ((715 <= hm <= 722) or (975 <= hm <= 991)): time.sleep(5); continue
-
+        
             if (929 <= t <= 940 and not s0930) or (1359 <= t <= 1410 and not s1400):
                 mi = fetch_modern_internet()
                 if mi["0930"] and not s0930:
